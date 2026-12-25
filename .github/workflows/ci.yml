@@ -17,14 +17,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Validate Python examples and YAML/JSON configs
+      - name: Install lint, security, and test tools
+        run: python -m pip install --upgrade pip pytest ruff bandit
+      - name: Lint and security scan
         run: |
-          python3 - <<'PY'
-          import pathlib, py_compile
-          files = [p for p in pathlib.Path(".").rglob("*.py") if ".git" not in p.parts]
-          for p in files:
-              py_compile.compile(str(p), doraise=True)
-          print(f"Verified {len(files)} Python file(s).")
-          PY
+          ruff check scripts tests --select E9,F63,F7,F82
+          bandit -r scripts -ll -q
+      - name: Run unit tests
+        run: PYTHONPATH=. pytest -v
+      - name: Run Avro schema and repo validator
+        run: PYTHONPATH=. python scripts/validate_kafka_repo.py
+      - name: Run offline Kafka stream simulator
+        run: PYTHONPATH=. python scripts/stream_bench.py
+      - name: Verify core documentation files
+        run: |
           test -s README.md
           test -s LICENSE
+          test -s CHANGELOG.md
+          test -s SECURITY.md
