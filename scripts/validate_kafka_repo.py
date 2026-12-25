@@ -91,10 +91,17 @@ def check_avro_backward_compatibility(
     return {"compatible": len(errors) == 0, "errors": errors}
 
 
+IGNORED_DIRS = {".git", "dist", "build", ".venv", ".pytest_cache", ".ruff_cache", "node_modules"}
+
+
+def _is_ignored(path: Path) -> bool:
+    return any(part in IGNORED_DIRS for part in path.parts)
+
+
 def validate_repository(root: Path = Path(".")) -> Dict[str, Any]:
     errors: List[str] = []
 
-    avsc_files = sorted(p for p in root.rglob("*.avsc") if ".git" not in p.parts)
+    avsc_files = sorted(p for p in root.rglob("*.avsc") if not _is_ignored(p))
     for f in avsc_files:
         try:
             schema = json.loads(f.read_text(encoding="utf-8"))
@@ -102,21 +109,21 @@ def validate_repository(root: Path = Path(".")) -> Dict[str, Any]:
         except Exception as exc:
             errors.append(f"{f}: invalid JSON ({exc})")
 
-    py_files = sorted(p for p in root.rglob("*.py") if ".git" not in p.parts)
+    py_files = sorted(p for p in root.rglob("*.py") if not _is_ignored(p))
     for f in py_files:
         try:
             ast.parse(f.read_text(encoding="utf-8"), filename=str(f))
         except SyntaxError as exc:
             errors.append(f"{f}: Python syntax error ({exc})")
 
-    json_files = sorted(p for p in root.rglob("*.json") if ".git" not in p.parts)
+    json_files = sorted(p for p in root.rglob("*.json") if not _is_ignored(p))
     for f in json_files:
         try:
             json.loads(f.read_text(encoding="utf-8"))
         except Exception as exc:
             errors.append(f"{f}: invalid JSON ({exc})")
 
-    compose_files = sorted(p for p in root.rglob("docker-compose*.yml") if ".git" not in p.parts)
+    compose_files = sorted(p for p in root.rglob("docker-compose*.yml") if not _is_ignored(p))
     report: Dict[str, Any] = {
         "avsc_files": len(avsc_files),
         "python_files": len(py_files),

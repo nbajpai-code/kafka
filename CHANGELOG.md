@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented in this file.
 
+## [1.0.1] - 2026-12-25
+
+### Fixed
+- Excluded `dist/`, `build/`, and cache directories in `scripts/validate_kafka_repo.py` so redirected JSON release reports in `dist/` are not self-scanned during automated GitHub Release generation.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added
